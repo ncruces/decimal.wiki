@@ -55,11 +55,13 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/ncruces/decimal/number.go (100.0%)</option>
+				<option value="file0">github.com/ncruces/decimal/digits.go (100.0%)</option>
 				
-				<option value="file1">github.com/ncruces/decimal/rat.go (100.0%)</option>
+				<option value="file1">github.com/ncruces/decimal/number.go (97.6%)</option>
 				
-				<option value="file2">github.com/ncruces/decimal/valid.go (100.0%)</option>
+				<option value="file2">github.com/ncruces/decimal/rat.go (100.0%)</option>
+				
+				<option value="file3">github.com/ncruces/decimal/valid.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -73,11 +75,30 @@
 		</div>
 		<div id="content">
 		
-		<pre class="file" id="file0" style="display: none">// Package decimal implements arbitrary-precision decimal arithmetic.
+		<pre class="file" id="file0" style="display: none">package decimal
+
+import "strings"
+
+// Count sigificant digits in a valid JSON number.
+func digits(x Number) int <span class="cov8" title="1">{
+        if i := strings.IndexAny(string(x), "eE"); i &gt;= 0 </span><span class="cov8" title="1">{
+                x = x[:i]
+        }</span>
+        <span class="cov8" title="1">s := strings.Trim(string(x), "-.0")
+        if strings.Contains(s, ".") </span><span class="cov8" title="1">{
+                return len(s) - 1
+        }</span>
+        <span class="cov8" title="1">return len(s)</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">// Package decimal implements arbitrary-precision decimal arithmetic.
 package decimal
 
 import (
         "encoding/json"
+        "fmt"
+        "math/big"
         "strconv"
         "strings"
 )
@@ -144,7 +165,7 @@ func Mul(x, y Number) Number <span class="cov8" title="1">{
         <span class="cov8" title="1">return "Mul(" + x + "," + y + ")"</span>
 }
 
-// Cmp compares a and b, like [cmp.Compare].
+// Cmp compares x and y, like [cmp.Compare].
 func Cmp(x, y Number) int <span class="cov8" title="1">{
         var rx, ry rat
         if rx.fromNumber(x) &amp;&amp; ry.fromNumber(y) </span><span class="cov8" title="1">{
@@ -165,9 +186,23 @@ func Sum(n ...Number) Number <span class="cov8" title="1">{
         }
         <span class="cov8" title="1">return rs.toNumber()</span>
 }
+
+// Fmt returns a formatter for x.
+// The result will be accurate to at least
+// 100 signifiant decimal digits more than
+// the decimal representation of x.
+func Fmt(x Number) fmt.Formatter <span class="cov8" title="1">{
+        var rx rat
+        if rx.fromNumber(x) </span><span class="cov8" title="1">{
+                var fx big.Float
+                fx.SetPrec(333 + 107*uint(digits(x)/32))
+                return fx.SetRat(&amp;rx.Rat)
+        }</span>
+        <span class="cov0" title="0">return nil</span>
+}
 </pre>
 		
-		<pre class="file" id="file1" style="display: none">package decimal
+		<pre class="file" id="file2" style="display: none">package decimal
 
 import (
         "math/big"
@@ -211,8 +246,9 @@ func (x *rat) cmp(y *rat) int <span class="cov8" title="1">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file2" style="display: none">package decimal
+		<pre class="file" id="file3" style="display: none">package decimal
 
+// Validate JSON number syntax.
 func valid(n Number) bool <span class="cov8" title="1">{
         var state byte
         for _, d := range []byte(n) </span><span class="cov8" title="1">{
