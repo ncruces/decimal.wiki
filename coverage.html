@@ -57,7 +57,7 @@
 				
 				<option value="file0">github.com/ncruces/decimal/digits.go (100.0%)</option>
 				
-				<option value="file1">github.com/ncruces/decimal/number.go (97.6%)</option>
+				<option value="file1">github.com/ncruces/decimal/number.go (100.0%)</option>
 				
 				<option value="file2">github.com/ncruces/decimal/rat.go (100.0%)</option>
 				
@@ -190,15 +190,14 @@ func Sum(n ...Number) Number <span class="cov8" title="1">{
 // Fmt returns a formatter for x.
 // The result will be accurate to at least
 // 100 signifiant decimal digits more than
-// the decimal representation of x.
+// the exact decimal representation of x.
 func Fmt(x Number) fmt.Formatter <span class="cov8" title="1">{
-        var rx rat
-        if rx.fromNumber(x) </span><span class="cov8" title="1">{
-                var fx big.Float
+        var fx big.Float
+        if valid(x) </span><span class="cov8" title="1">{
                 fx.SetPrec(333 + 107*uint(digits(x)/32))
-                return fx.SetRat(&amp;rx.Rat)
         }</span>
-        <span class="cov0" title="0">return nil</span>
+        <span class="cov8" title="1">f, _, _ := fx.Parse(string(x), 10)
+        return f</span>
 }
 </pre>
 		
