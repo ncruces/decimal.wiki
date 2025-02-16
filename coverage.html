@@ -55,13 +55,11 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/ncruces/decimal/decimal.go (91.5%)</option>
+				<option value="file0">github.com/ncruces/decimal/number.go (85.7%)</option>
 				
-				<option value="file1">github.com/ncruces/decimal/float.go (80.8%)</option>
+				<option value="file1">github.com/ncruces/decimal/rat.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/decimal/number.go (86.2%)</option>
-				
-				<option value="file3">github.com/ncruces/decimal/valid.go (80.0%)</option>
+				<option value="file2">github.com/ncruces/decimal/valid.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -78,231 +76,6 @@
 		<pre class="file" id="file0" style="display: none">package decimal
 
 import (
-        "math/big"
-        "strconv"
-        "strings"
-        "unsafe"
-)
-
-type decimal struct {
-        val big.Int // v × 10ᵉ
-        exp int
-}
-
-var ten = big.NewInt(10)
-
-func (r *decimal) number() Number <span class="cov8" title="1">{
-        var buf []byte
-        buf = r.val.Append(buf, 10)
-
-        exp := r.exp
-        var zeros int
-        for zeros = 0; zeros &lt; len(buf) &amp;&amp; buf[len(buf)-zeros-1] == '0'; zeros++ </span>{<span class="cov8" title="1">
-        }</span>
-        <span class="cov8" title="1">if exp != 0 || zeros &gt; 2 </span><span class="cov8" title="1">{
-                buf = buf[:len(buf)-zeros]
-                exp += zeros
-        }</span>
-
-        <span class="cov8" title="1">if exp != 0 </span><span class="cov8" title="1">{
-                buf = append(buf, 'e')
-                buf = strconv.AppendInt(buf, int64(exp), 10)
-        }</span>
-        <span class="cov8" title="1">return Number(unsafe.String(&amp;buf[0], len(buf)))</span>
-}
-
-func (r *decimal) setNumber(n Number) bool <span class="cov8" title="1">{
-        if !valid(n) </span><span class="cov8" title="1">{
-                return false
-        }</span>
-
-        <span class="cov8" title="1">if e := strings.IndexAny(string(n), "eE"); e &gt;= 0 </span><span class="cov8" title="1">{
-                i, err := strconv.Atoi(string(n[e+1:]))
-                if err != nil </span><span class="cov0" title="0">{
-                        return false
-                }</span>
-                <span class="cov8" title="1">n = n[:e]
-                r.exp = i</span>
-        } else<span class="cov8" title="1"> {
-                r.exp = 0
-        }</span>
-
-        <span class="cov8" title="1">num, frac, _ := strings.Cut(string(n), ".")
-        if _, ok := r.val.SetString(num, 10); !ok </span><span class="cov0" title="0">{
-                return false
-        }</span>
-
-        <span class="cov8" title="1">if len(frac) &gt; 0 </span><span class="cov8" title="1">{
-                var tmp decimal
-                tmp.exp = r.exp - len(frac)
-                if _, ok := tmp.val.SetString(frac, 10); !ok </span><span class="cov0" title="0">{
-                        return false
-                }</span>
-                <span class="cov8" title="1">if num[0] == '-' </span><span class="cov8" title="1">{
-                        r.sub(r, &amp;tmp)
-                }</span> else<span class="cov8" title="1"> {
-                        r.add(r, &amp;tmp)
-                }</span>
-        }
-
-        <span class="cov8" title="1">return true</span>
-}
-
-// Neg sets z to the product x*y.
-func (z *decimal) neg(x *decimal) *decimal <span class="cov0" title="0">{
-        z.val.Neg(&amp;x.val)
-        return z
-}</span>
-
-// Mul sets z to the product x*y.
-func (z *decimal) mul(x, y *decimal) *decimal <span class="cov8" title="1">{
-        z.exp = x.exp + y.exp
-        z.val.Mul(&amp;x.val, &amp;y.val)
-        return z
-}</span>
-
-// Add sets z to the sum x+y.
-func (z *decimal) add(x, y *decimal) *decimal <span class="cov8" title="1">{
-        rescale(x, y)
-        z.exp = x.exp
-        z.val.Add(&amp;x.val, &amp;y.val)
-        return z
-}</span>
-
-// Sub sets z to the difference x-y.
-func (z *decimal) sub(x, y *decimal) *decimal <span class="cov8" title="1">{
-        rescale(x, y)
-        z.exp = x.exp
-        z.val.Sub(&amp;x.val, &amp;y.val)
-        return z
-}</span>
-
-// Cmp compares x and y.
-func (x *decimal) cmp(y *decimal) int <span class="cov8" title="1">{
-        rescale(x, y)
-        return x.val.Cmp(&amp;y.val)
-}</span>
-
-// Exp2 sets z to 2ⁿ.
-func (z *decimal) exp2(n int) *decimal <span class="cov8" title="1">{
-        if n &gt;= 0 </span><span class="cov8" title="1">{
-                z.exp = 0
-                z.val.SetUint64(1)
-                z.val.Lsh(&amp;z.val, uint(n))
-                return z
-        }</span>
-
-        <span class="cov8" title="1">var tmp decimal // 5 × 10⁻¹
-        tmp.val.SetUint64(5)
-        tmp.exp = -1
-
-        n = ^n // n = -n - 1
-        z.val.Set(&amp;tmp.val)
-        z.exp = tmp.exp
-
-        for </span><span class="cov8" title="1">{
-                if n&amp;1 != 0 </span><span class="cov8" title="1">{
-                        z.mul(z, &amp;tmp)
-                }</span>
-                <span class="cov8" title="1">n &gt;&gt;= 1
-                if n == 0 </span><span class="cov8" title="1">{
-                        return z
-                }</span>
-                <span class="cov8" title="1">tmp.mul(&amp;tmp, &amp;tmp)</span>
-        }
-}
-
-// Rescale arguments to have same exponent.
-// This may modify one of its arguments,
-// but that argument will retain its exact value,
-// so this should still be safe.
-func rescale(x, y *decimal) <span class="cov8" title="1">{
-        exp := x.exp - y.exp
-        var zero big.Int
-        switch </span>{
-        case exp == 0:<span class="cov8" title="1">
-                return</span>
-        case x.val.CmpAbs(&amp;zero) == 0:<span class="cov8" title="1">
-                x.exp = y.exp
-                return</span>
-        case y.val.CmpAbs(&amp;zero) == 0:<span class="cov0" title="0">
-                y.exp = x.exp
-                return</span>
-        }
-
-        <span class="cov8" title="1">r := x
-        if exp &lt; 0 </span><span class="cov8" title="1">{
-                r = y
-                exp = -exp
-        }</span>
-
-        <span class="cov8" title="1">var tmp big.Int
-        tmp.Exp(ten, tmp.SetUint64(uint64(exp)), nil)
-        r.val.Mul(&amp;r.val, &amp;tmp) // v × 10ᵉ
-        r.exp -= exp</span>
-}
-</pre>
-		
-		<pre class="file" id="file1" style="display: none">package decimal
-
-import (
-        "math"
-        "math/bits"
-)
-
-func floatNumber(f float64) Number <span class="cov8" title="1">{
-        mant, exp2 := mantExp(f)
-        if exp2 &lt; 0 &amp;&amp; exp2 == -exp2 </span><span class="cov0" title="0">{
-                // not finite
-                switch </span>{
-                case f != f:<span class="cov0" title="0">
-                        return "NaN"</span>
-                case f &gt; 0:<span class="cov0" title="0">
-                        return "+Inf"</span>
-                case f &lt; 0:<span class="cov0" title="0">
-                        return "-Inf"</span>
-                }
-        }
-        <span class="cov8" title="1">var a, b decimal
-        a.exp = 0
-        a.val.SetInt64(mant)
-        return a.mul(&amp;a, b.exp2(int(exp2))).number()</span>
-}
-
-func mantExp(f float64) (int64, int) <span class="cov8" title="1">{
-        n := math.Float64bits(f)
-
-        mant := n &lt;&lt; 12 &gt;&gt; 12
-        exp2 := int(n&gt;&gt;52) &amp; 0x7ff
-
-        switch exp2 </span>{
-        case 0:<span class="cov8" title="1">
-                if mant == 0 </span><span class="cov8" title="1">{
-                        return 0, 0 // zero
-                }</span>
-                <span class="cov8" title="1">exp2++</span> // denormals
-        case 0x7ff:<span class="cov0" title="0">
-                // infinities, NaNs
-                return 0, math.MinInt</span>
-        default:<span class="cov8" title="1">
-                mant |= 1 &lt;&lt; 52</span>
-        }
-
-        <span class="cov8" title="1">if z := bits.TrailingZeros64(mant); z != 0 </span><span class="cov8" title="1">{
-                mant &gt;&gt;= z
-                exp2 += z
-        }</span>
-        <span class="cov8" title="1">if int64(n) &lt; 0 </span><span class="cov8" title="1">{
-                mant = -mant
-        }</span>
-        <span class="cov8" title="1">exp2 -= 1023 + 52
-        return int64(mant), exp2</span>
-}
-</pre>
-		
-		<pre class="file" id="file2" style="display: none">package decimal
-
-import (
         "encoding/json"
         "strconv"
         "strings"
@@ -315,8 +88,19 @@ func Int64(i int64) Number <span class="cov8" title="1">{
 }</span>
 
 func Float64(f float64) Number <span class="cov8" title="1">{
-        return floatNumber(f)
-}</span>
+        var tmp rat
+        if tmp.SetFloat64(f) == nil </span><span class="cov8" title="1">{
+                switch </span>{
+                case f != f:<span class="cov8" title="1">
+                        return "NaN"</span>
+                case f &gt; 0:<span class="cov8" title="1">
+                        return "+Inf"</span>
+                case f &lt; 0:<span class="cov8" title="1">
+                        return "-Inf"</span>
+                }
+        }
+        <span class="cov8" title="1">return tmp.toNumber()</span>
+}
 
 func Neg(a Number) Number <span class="cov8" title="1">{
         if !valid(a) </span><span class="cov8" title="1">{
@@ -329,51 +113,95 @@ func Neg(a Number) Number <span class="cov8" title="1">{
 }
 
 func Add(a, b Number) Number <span class="cov8" title="1">{
-        var da, db decimal
-        if da.setNumber(a) &amp;&amp; db.setNumber(b) </span><span class="cov8" title="1">{
-                return da.add(&amp;da, &amp;db).number()
+        var ra, rb rat
+        if ra.fromNumber(a) &amp;&amp; rb.fromNumber(b) </span><span class="cov8" title="1">{
+                return ra.add(&amp;ra, &amp;rb).toNumber()
         }</span>
         <span class="cov0" title="0">return "Add(" + a + "," + b + ")"</span>
 }
 
 func Sub(a, b Number) Number <span class="cov8" title="1">{
-        var da, db decimal
-        if da.setNumber(a) &amp;&amp; db.setNumber(b) </span><span class="cov8" title="1">{
-                return da.sub(&amp;da, &amp;db).number()
+        var ra, rb rat
+        if ra.fromNumber(a) &amp;&amp; rb.fromNumber(b) </span><span class="cov8" title="1">{
+                return ra.sub(&amp;ra, &amp;rb).toNumber()
         }</span>
         <span class="cov0" title="0">return "Sub(" + a + "," + b + ")"</span>
 }
 
 func Mul(a, b Number) Number <span class="cov8" title="1">{
-        var da, db decimal
-        if da.setNumber(a) &amp;&amp; db.setNumber(b) </span><span class="cov8" title="1">{
-                return da.mul(&amp;da, &amp;db).number()
+        var ra, rb rat
+        if ra.fromNumber(a) &amp;&amp; rb.fromNumber(b) </span><span class="cov8" title="1">{
+                return ra.mul(&amp;ra, &amp;rb).toNumber()
         }</span>
         <span class="cov0" title="0">return "Mul(" + a + "," + b + ")"</span>
 }
 
 func Cmp(a, b Number) int <span class="cov8" title="1">{
-        var da, db decimal
-        if da.setNumber(a) &amp;&amp; db.setNumber(b) </span><span class="cov8" title="1">{
-                return da.cmp(&amp;db)
+        var ra, rb rat
+        if ra.fromNumber(a) &amp;&amp; rb.fromNumber(b) </span><span class="cov8" title="1">{
+                return ra.cmp(&amp;rb)
         }</span>
-        <span class="cov8" title="1">return strings.Compare(a.String(), b.String())</span>
+        <span class="cov0" title="0">return strings.Compare(a.String(), b.String())</span>
 }
 
 func Sum(n ...Number) Number <span class="cov8" title="1">{
-        var da, db decimal
+        var rs, rn rat
         for _, n := range n </span><span class="cov8" title="1">{
-                if db.setNumber(n) </span><span class="cov8" title="1">{
-                        da.add(&amp;da, &amp;db)
+                if rn.fromNumber(n) </span><span class="cov8" title="1">{
+                        rs.add(&amp;rs, &amp;rn)
                 }</span> else<span class="cov0" title="0"> {
                         return "Sum(...," + n + ",...)"
                 }</span>
         }
-        <span class="cov8" title="1">return da.number()</span>
+        <span class="cov8" title="1">return rs.toNumber()</span>
 }
 </pre>
 		
-		<pre class="file" id="file3" style="display: none">package decimal
+		<pre class="file" id="file1" style="display: none">package decimal
+
+import (
+        "math/big"
+        "strconv"
+)
+
+type rat struct{ big.Rat }
+
+func (z *rat) toNumber() Number <span class="cov8" title="1">{
+        n, exact := z.FloatPrec()
+        if !exact </span>{
+                panic(strconv.ErrRange)
+        }
+        <span class="cov8" title="1">return Number(z.FloatString(n))</span>
+}
+
+func (z *rat) fromNumber(a Number) (ok bool) <span class="cov8" title="1">{
+        if valid(a) </span><span class="cov8" title="1">{
+                _, ok = z.SetString(string(a))
+        }</span>
+        <span class="cov8" title="1">return ok</span>
+}
+
+func (z *rat) add(x, y *rat) *rat <span class="cov8" title="1">{
+        z.Add(&amp;x.Rat, &amp;y.Rat)
+        return z
+}</span>
+
+func (z *rat) sub(x, y *rat) *rat <span class="cov8" title="1">{
+        z.Sub(&amp;x.Rat, &amp;y.Rat)
+        return z
+}</span>
+
+func (z *rat) mul(x, y *rat) *rat <span class="cov8" title="1">{
+        z.Mul(&amp;x.Rat, &amp;y.Rat)
+        return z
+}</span>
+
+func (x *rat) cmp(y *rat) int <span class="cov8" title="1">{
+        return x.Cmp(&amp;y.Rat)
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package decimal
 
 func valid(n Number) bool <span class="cov8" title="1">{
         var state byte
@@ -403,9 +231,9 @@ func valid(n Number) bool <span class="cov8" title="1">{
                         switch d </span>{
                         case '.':<span class="cov8" title="1">
                                 state = d</span>
-                        case 'e', 'E':<span class="cov0" title="0">
+                        case 'e', 'E':<span class="cov8" title="1">
                                 state = 'e'</span>
-                        default:<span class="cov0" title="0">
+                        default:<span class="cov8" title="1">
                                 return false</span>
                         }
 
@@ -417,7 +245,7 @@ func valid(n Number) bool <span class="cov8" title="1">{
                                 state = d</span>
                         case 'e', 'E':<span class="cov8" title="1">
                                 state = 'e'</span>
-                        default:<span class="cov0" title="0">
+                        default:<span class="cov8" title="1">
                                 return false</span>
                         }
 
@@ -425,7 +253,7 @@ func valid(n Number) bool <span class="cov8" title="1">{
                         switch d </span>{
                         case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
                                 continue</span>
-                        case 'e', 'E':<span class="cov0" title="0">
+                        case 'e', 'E':<span class="cov8" title="1">
                                 state = 'e'</span>
                         default:<span class="cov8" title="1">
                                 return false</span>
@@ -443,9 +271,9 @@ func valid(n Number) bool <span class="cov8" title="1">{
                         switch d </span>{
                         case '-', '+':<span class="cov8" title="1">
                                 state = '+'</span>
-                        case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov0" title="0">
+                        case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
                                 state = '3'</span>
-                        default:<span class="cov0" title="0">
+                        default:<span class="cov8" title="1">
                                 return false</span>
                         }
 
@@ -453,7 +281,7 @@ func valid(n Number) bool <span class="cov8" title="1">{
                         switch d </span>{
                         case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
                                 state = '3'</span>
-                        default:<span class="cov0" title="0">
+                        default:<span class="cov8" title="1">
                                 return false</span>
                         }
 
@@ -461,7 +289,7 @@ func valid(n Number) bool <span class="cov8" title="1">{
                         switch d </span>{
                         case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
                                 continue</span>
-                        default:<span class="cov0" title="0">
+                        default:<span class="cov8" title="1">
                                 return false</span>
                         }
                 }
