@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/ncruces/decimal/number.go (85.7%)</option>
+				<option value="file0">github.com/ncruces/decimal/number.go (100.0%)</option>
 				
 				<option value="file1">github.com/ncruces/decimal/rat.go (100.0%)</option>
 				
@@ -73,7 +73,8 @@
 		</div>
 		<div id="content">
 		
-		<pre class="file" id="file0" style="display: none">package decimal
+		<pre class="file" id="file0" style="display: none">// Package decimal implements arbitrary-precision decimal arithmetic.
+package decimal
 
 import (
         "encoding/json"
@@ -81,15 +82,18 @@ import (
         "strings"
 )
 
+// A Number is an arbitrary precision decimal number, stored as JSON text.
 type Number = json.Number
 
+// Int64 converts i into a decimal number.
 func Int64(i int64) Number <span class="cov8" title="1">{
         return Number(strconv.FormatInt(i, 10))
 }</span>
 
+// Float64 converts f into a decimal number.
 func Float64(f float64) Number <span class="cov8" title="1">{
-        var tmp rat
-        if tmp.SetFloat64(f) == nil </span><span class="cov8" title="1">{
+        var rf rat
+        if rf.SetFloat64(f) == nil </span><span class="cov8" title="1">{
                 switch </span>{
                 case f != f:<span class="cov8" title="1">
                         return "NaN"</span>
@@ -99,57 +103,63 @@ func Float64(f float64) Number <span class="cov8" title="1">{
                         return "-Inf"</span>
                 }
         }
-        <span class="cov8" title="1">return tmp.toNumber()</span>
+        <span class="cov8" title="1">return rf.toNumber()</span>
 }
 
-func Neg(a Number) Number <span class="cov8" title="1">{
-        if !valid(a) </span><span class="cov8" title="1">{
-                return "Neg(" + a + ")"
+// Neg returns x with its sign negated.
+func Neg(x Number) Number <span class="cov8" title="1">{
+        if !valid(x) </span><span class="cov8" title="1">{
+                return "Neg(" + x + ")"
         }</span>
-        <span class="cov8" title="1">if len(a) &gt; 1 &amp;&amp; a[0] == '-' </span><span class="cov8" title="1">{
-                return a[1:]
+        <span class="cov8" title="1">if len(x) &gt; 1 &amp;&amp; x[0] == '-' </span><span class="cov8" title="1">{
+                return x[1:]
         }</span>
-        <span class="cov8" title="1">return "-" + a</span>
+        <span class="cov8" title="1">return "-" + x</span>
 }
 
-func Add(a, b Number) Number <span class="cov8" title="1">{
-        var ra, rb rat
-        if ra.fromNumber(a) &amp;&amp; rb.fromNumber(b) </span><span class="cov8" title="1">{
-                return ra.add(&amp;ra, &amp;rb).toNumber()
+// Add returns the sum x + y.
+func Add(x, y Number) Number <span class="cov8" title="1">{
+        var rx, ry rat
+        if rx.fromNumber(x) &amp;&amp; ry.fromNumber(y) </span><span class="cov8" title="1">{
+                return rx.add(&amp;rx, &amp;ry).toNumber()
         }</span>
-        <span class="cov0" title="0">return "Add(" + a + "," + b + ")"</span>
+        <span class="cov8" title="1">return "Add(" + x + "," + y + ")"</span>
 }
 
-func Sub(a, b Number) Number <span class="cov8" title="1">{
-        var ra, rb rat
-        if ra.fromNumber(a) &amp;&amp; rb.fromNumber(b) </span><span class="cov8" title="1">{
-                return ra.sub(&amp;ra, &amp;rb).toNumber()
+// Sub returns the difference x - y.
+func Sub(x, y Number) Number <span class="cov8" title="1">{
+        var rx, ry rat
+        if rx.fromNumber(x) &amp;&amp; ry.fromNumber(y) </span><span class="cov8" title="1">{
+                return rx.sub(&amp;rx, &amp;ry).toNumber()
         }</span>
-        <span class="cov0" title="0">return "Sub(" + a + "," + b + ")"</span>
+        <span class="cov8" title="1">return "Sub(" + x + "," + y + ")"</span>
 }
 
-func Mul(a, b Number) Number <span class="cov8" title="1">{
-        var ra, rb rat
-        if ra.fromNumber(a) &amp;&amp; rb.fromNumber(b) </span><span class="cov8" title="1">{
-                return ra.mul(&amp;ra, &amp;rb).toNumber()
+// Mul returns the product x * y.
+func Mul(x, y Number) Number <span class="cov8" title="1">{
+        var rx, ry rat
+        if rx.fromNumber(x) &amp;&amp; ry.fromNumber(y) </span><span class="cov8" title="1">{
+                return rx.mul(&amp;rx, &amp;ry).toNumber()
         }</span>
-        <span class="cov0" title="0">return "Mul(" + a + "," + b + ")"</span>
+        <span class="cov8" title="1">return "Mul(" + x + "," + y + ")"</span>
 }
 
-func Cmp(a, b Number) int <span class="cov8" title="1">{
-        var ra, rb rat
-        if ra.fromNumber(a) &amp;&amp; rb.fromNumber(b) </span><span class="cov8" title="1">{
-                return ra.cmp(&amp;rb)
+// Cmp compares a and b, like [cmp.Compare].
+func Cmp(x, y Number) int <span class="cov8" title="1">{
+        var rx, ry rat
+        if rx.fromNumber(x) &amp;&amp; ry.fromNumber(y) </span><span class="cov8" title="1">{
+                return rx.cmp(&amp;ry)
         }</span>
-        <span class="cov0" title="0">return strings.Compare(a.String(), b.String())</span>
+        <span class="cov8" title="1">return strings.Compare(x.String(), y.String())</span>
 }
 
+// Sum returns the sum of all n.
 func Sum(n ...Number) Number <span class="cov8" title="1">{
         var rs, rn rat
         for _, n := range n </span><span class="cov8" title="1">{
                 if rn.fromNumber(n) </span><span class="cov8" title="1">{
                         rs.add(&amp;rs, &amp;rn)
-                }</span> else<span class="cov0" title="0"> {
+                }</span> else<span class="cov8" title="1"> {
                         return "Sum(...," + n + ",...)"
                 }</span>
         }
@@ -220,7 +230,7 @@ func valid(n Number) bool <span class="cov8" title="1">{
                 case '-':<span class="cov8" title="1">
                         switch d </span>{
                         case '0':<span class="cov8" title="1">
-                                state = d</span>
+                                state = '0'</span>
                         case '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
                                 state = '1'</span>
                         default:<span class="cov8" title="1">
@@ -230,7 +240,7 @@ func valid(n Number) bool <span class="cov8" title="1">{
                 case '0':<span class="cov8" title="1">
                         switch d </span>{
                         case '.':<span class="cov8" title="1">
-                                state = d</span>
+                                state = '.'</span>
                         case 'e', 'E':<span class="cov8" title="1">
                                 state = 'e'</span>
                         default:<span class="cov8" title="1">
@@ -242,17 +252,7 @@ func valid(n Number) bool <span class="cov8" title="1">{
                         case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
                                 continue</span>
                         case '.':<span class="cov8" title="1">
-                                state = d</span>
-                        case 'e', 'E':<span class="cov8" title="1">
-                                state = 'e'</span>
-                        default:<span class="cov8" title="1">
-                                return false</span>
-                        }
-
-                case '2':<span class="cov8" title="1">
-                        switch d </span>{
-                        case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
-                                continue</span>
+                                state = '.'</span>
                         case 'e', 'E':<span class="cov8" title="1">
                                 state = 'e'</span>
                         default:<span class="cov8" title="1">
@@ -263,6 +263,16 @@ func valid(n Number) bool <span class="cov8" title="1">{
                         switch d </span>{
                         case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
                                 state = '2'</span>
+                        default:<span class="cov8" title="1">
+                                return false</span>
+                        }
+
+                case '2':<span class="cov8" title="1">
+                        switch d </span>{
+                        case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
+                                continue</span>
+                        case 'e', 'E':<span class="cov8" title="1">
+                                state = 'e'</span>
                         default:<span class="cov8" title="1">
                                 return false</span>
                         }
