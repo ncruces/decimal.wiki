@@ -57,9 +57,9 @@
 				
 				<option value="file0">github.com/ncruces/decimal/digits.go (100.0%)</option>
 				
-				<option value="file1">github.com/ncruces/decimal/number.go (97.9%)</option>
+				<option value="file1">github.com/ncruces/decimal/number.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/decimal/valid.go (97.6%)</option>
+				<option value="file2">github.com/ncruces/decimal/valid.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -111,10 +111,10 @@ func Int64(i int64) Number <span class="cov8" title="1">{
 // Float64 converts f into a decimal number.
 func Float64(f float64) Number <span class="cov8" title="1">{
         var rf big.Rat
-        if rf.SetFloat64(f) == nil </span><span class="cov0" title="0">{
+        if rf.SetFloat64(f) == nil </span><span class="cov8" title="1">{
                 switch </span>{
-                case f != f:
-                        panic("invalid decimal: NaN")
+                case f != f:<span class="cov8" title="1">
+                        panic("invalid decimal: NaN")</span>
                 case f &gt; 0:
                         panic("invalid decimal: +Inf")
                 case f &lt; 0:
@@ -231,7 +231,7 @@ func IsValid(n Number) bool <span class="cov8" title="1">{
                                 state = '0'</span>
                         case '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
                                 state = '1'</span>
-                        default:<span class="cov0" title="0">
+                        default:<span class="cov8" title="1">
                                 return false</span>
                         }
 
