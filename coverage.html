@@ -57,11 +57,9 @@
 				
 				<option value="file0">github.com/ncruces/decimal/digits.go (100.0%)</option>
 				
-				<option value="file1">github.com/ncruces/decimal/number.go (100.0%)</option>
+				<option value="file1">github.com/ncruces/decimal/number.go (97.9%)</option>
 				
-				<option value="file2">github.com/ncruces/decimal/rat.go (100.0%)</option>
-				
-				<option value="file3">github.com/ncruces/decimal/valid.go (100.0%)</option>
+				<option value="file2">github.com/ncruces/decimal/valid.go (97.6%)</option>
 				
 				</select>
 			</div>
@@ -100,7 +98,6 @@ import (
         "fmt"
         "math/big"
         "strconv"
-        "strings"
 )
 
 // A Number is an arbitrary precision decimal number, stored as JSON text.
@@ -113,25 +110,25 @@ func Int64(i int64) Number <span class="cov8" title="1">{
 
 // Float64 converts f into a decimal number.
 func Float64(f float64) Number <span class="cov8" title="1">{
-        var rf rat
-        if rf.SetFloat64(f) == nil </span><span class="cov8" title="1">{
+        var rf big.Rat
+        if rf.SetFloat64(f) == nil </span><span class="cov0" title="0">{
                 switch </span>{
-                case f != f:<span class="cov8" title="1">
-                        return "NaN"</span>
-                case f &gt; 0:<span class="cov8" title="1">
-                        return "+Inf"</span>
-                case f &lt; 0:<span class="cov8" title="1">
-                        return "-Inf"</span>
+                case f != f:
+                        panic("invalid decimal: NaN")
+                case f &gt; 0:
+                        panic("invalid decimal: +Inf")
+                case f &lt; 0:
+                        panic("invalid decimal: -Inf")
                 }
         }
-        <span class="cov8" title="1">return rf.toNumber()</span>
+        <span class="cov8" title="1">return ratNumber(&amp;rf)</span>
 }
 
 // Neg returns x with its sign negated.
 func Neg(x Number) Number <span class="cov8" title="1">{
-        if !valid(x) </span><span class="cov8" title="1">{
-                return "Neg(" + x + ")"
-        }</span>
+        if !IsValid(x) </span>{
+                panic("invalid decimal: " + x)
+        }
         <span class="cov8" title="1">if len(x) &gt; 1 &amp;&amp; x[0] == '-' </span><span class="cov8" title="1">{
                 return x[1:]
         }</span>
@@ -140,51 +137,53 @@ func Neg(x Number) Number <span class="cov8" title="1">{
 
 // Add returns the sum x + y.
 func Add(x, y Number) Number <span class="cov8" title="1">{
-        var rx, ry rat
-        if rx.fromNumber(x) &amp;&amp; ry.fromNumber(y) </span><span class="cov8" title="1">{
-                return rx.add(&amp;rx, &amp;ry).toNumber()
-        }</span>
-        <span class="cov8" title="1">return "Add(" + x + "," + y + ")"</span>
-}
+        checkValid(x)
+        checkValid(y)
+        var rx, ry big.Rat
+        rx.SetString(string(x))
+        ry.SetString(string(y))
+        return ratNumber(rx.Add(&amp;rx, &amp;ry))
+}</span>
 
 // Sub returns the difference x - y.
 func Sub(x, y Number) Number <span class="cov8" title="1">{
-        var rx, ry rat
-        if rx.fromNumber(x) &amp;&amp; ry.fromNumber(y) </span><span class="cov8" title="1">{
-                return rx.sub(&amp;rx, &amp;ry).toNumber()
-        }</span>
-        <span class="cov8" title="1">return "Sub(" + x + "," + y + ")"</span>
-}
+        checkValid(x)
+        checkValid(y)
+        var rx, ry big.Rat
+        rx.SetString(string(x))
+        ry.SetString(string(y))
+        return ratNumber(rx.Sub(&amp;rx, &amp;ry))
+}</span>
 
 // Mul returns the product x * y.
 func Mul(x, y Number) Number <span class="cov8" title="1">{
-        var rx, ry rat
-        if rx.fromNumber(x) &amp;&amp; ry.fromNumber(y) </span><span class="cov8" title="1">{
-                return rx.mul(&amp;rx, &amp;ry).toNumber()
-        }</span>
-        <span class="cov8" title="1">return "Mul(" + x + "," + y + ")"</span>
-}
+        checkValid(x)
+        checkValid(y)
+        var rx, ry big.Rat
+        rx.SetString(string(x))
+        ry.SetString(string(y))
+        return ratNumber(rx.Mul(&amp;rx, &amp;ry))
+}</span>
 
 // Cmp compares x and y, like [cmp.Compare].
 func Cmp(x, y Number) int <span class="cov8" title="1">{
-        var rx, ry rat
-        if rx.fromNumber(x) &amp;&amp; ry.fromNumber(y) </span><span class="cov8" title="1">{
-                return rx.cmp(&amp;ry)
-        }</span>
-        <span class="cov8" title="1">return strings.Compare(x.String(), y.String())</span>
-}
+        checkValid(x)
+        checkValid(y)
+        var rx, ry big.Rat
+        rx.SetString(string(x))
+        ry.SetString(string(y))
+        return rx.Cmp(&amp;ry)
+}</span>
 
 // Sum returns the sum of all n.
 func Sum(n ...Number) Number <span class="cov8" title="1">{
-        var rs, rn rat
+        var rs, rn big.Rat
         for _, n := range n </span><span class="cov8" title="1">{
-                if rn.fromNumber(n) </span><span class="cov8" title="1">{
-                        rs.add(&amp;rs, &amp;rn)
-                }</span> else<span class="cov8" title="1"> {
-                        return "Sum(...," + n + ",...)"
-                }</span>
-        }
-        <span class="cov8" title="1">return rs.toNumber()</span>
+                checkValid(n)
+                rn.SetString(string(n))
+                rs.Add(&amp;rs, &amp;rn)
+        }</span>
+        <span class="cov8" title="1">return ratNumber(&amp;rs)</span>
 }
 
 // Fmt returns a formatter for x.
@@ -193,62 +192,26 @@ func Sum(n ...Number) Number <span class="cov8" title="1">{
 // the exact decimal representation of x.
 func Fmt(x Number) fmt.Formatter <span class="cov8" title="1">{
         var fx big.Float
-        if valid(x) </span><span class="cov8" title="1">{
+        if IsValid(x) </span><span class="cov8" title="1">{
                 fx.SetPrec(333 + 107*uint(digits(x)/32))
         }</span>
         <span class="cov8" title="1">f, _, _ := fx.Parse(string(x), 10)
         return f</span>
 }
+
+func ratNumber(x *big.Rat) Number <span class="cov8" title="1">{
+        n, exact := x.FloatPrec()
+        if !exact </span>{
+                panic("inexact decimal")
+        }
+        <span class="cov8" title="1">return Number(x.FloatString(n))</span>
+}
 </pre>
 		
 		<pre class="file" id="file2" style="display: none">package decimal
 
-import (
-        "math/big"
-        "strconv"
-)
-
-type rat struct{ big.Rat }
-
-func (z *rat) toNumber() Number <span class="cov8" title="1">{
-        n, exact := z.FloatPrec()
-        if !exact </span>{
-                panic(strconv.ErrRange)
-        }
-        <span class="cov8" title="1">return Number(z.FloatString(n))</span>
-}
-
-func (z *rat) fromNumber(a Number) (ok bool) <span class="cov8" title="1">{
-        if valid(a) </span><span class="cov8" title="1">{
-                _, ok = z.SetString(string(a))
-        }</span>
-        <span class="cov8" title="1">return ok</span>
-}
-
-func (z *rat) add(x, y *rat) *rat <span class="cov8" title="1">{
-        z.Add(&amp;x.Rat, &amp;y.Rat)
-        return z
-}</span>
-
-func (z *rat) sub(x, y *rat) *rat <span class="cov8" title="1">{
-        z.Sub(&amp;x.Rat, &amp;y.Rat)
-        return z
-}</span>
-
-func (z *rat) mul(x, y *rat) *rat <span class="cov8" title="1">{
-        z.Mul(&amp;x.Rat, &amp;y.Rat)
-        return z
-}</span>
-
-func (x *rat) cmp(y *rat) int <span class="cov8" title="1">{
-        return x.Cmp(&amp;y.Rat)
-}</span>
-</pre>
-		
-		<pre class="file" id="file3" style="display: none">package decimal
-
-// Validate JSON number syntax.
-func valid(n Number) bool <span class="cov8" title="1">{
+// IsValid reports whether n is a valid JSON number literal.
+func IsValid(n Number) bool <span class="cov8" title="1">{
         var state byte
         for _, d := range []byte(n) </span><span class="cov8" title="1">{
                 switch state </span>{
@@ -268,7 +231,7 @@ func valid(n Number) bool <span class="cov8" title="1">{
                                 state = '0'</span>
                         case '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
                                 state = '1'</span>
-                        default:<span class="cov8" title="1">
+                        default:<span class="cov0" title="0">
                                 return false</span>
                         }
 
@@ -344,6 +307,12 @@ func valid(n Number) bool <span class="cov8" title="1">{
                 return true</span>
         default:<span class="cov8" title="1">
                 return false</span>
+        }
+}
+
+func checkValid(n Number) <span class="cov8" title="1">{
+        if !IsValid(n) </span>{
+                panic("invalid decimal: " + n)
         }
 }
 </pre>
