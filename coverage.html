@@ -57,7 +57,7 @@
 				
 				<option value="file0">github.com/ncruces/decimal/digits.go (100.0%)</option>
 				
-				<option value="file1">github.com/ncruces/decimal/number.go (100.0%)</option>
+				<option value="file1">github.com/ncruces/decimal/number.go (94.1%)</option>
 				
 				<option value="file2">github.com/ncruces/decimal/valid.go (100.0%)</option>
 				
@@ -165,7 +165,16 @@ func Float64(f float64) Number <span class="cov8" title="1">{
         <span class="cov8" title="1">return toNumber(&amp;rf)</span>
 }
 
-// Neg returns x with its sign negated.
+// Abs returns |x| (the absolute value of x).
+func Abs(x Number) Number <span class="cov0" title="0">{
+        checkValid(x)
+        if len(x) &gt; 1 &amp;&amp; x[0] == '-' </span><span class="cov0" title="0">{
+                return x[1:]
+        }</span>
+        <span class="cov0" title="0">return x</span>
+}
+
+// Neg returns -x (x with its sign negated).
 func Neg(x Number) Number <span class="cov8" title="1">{
         checkValid(x)
         if len(x) &gt; 1 &amp;&amp; x[0] == '-' </span><span class="cov8" title="1">{
@@ -225,7 +234,7 @@ func Cmp(x, y Number) int <span class="cov8" title="1">{
         return rx.Cmp(&amp;ry)
 }</span>
 
-// Fmt is a formatter for x.
+// Fmt is a formatter for a decimal number.
 type Fmt Number
 
 // Format implements fmt.Formatter.
