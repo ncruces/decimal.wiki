@@ -349,7 +349,7 @@ func Round(x Number) Number <span class="cov8" title="1">{
         }</span>
 
         <span class="cov8" title="1">rm.SetInt(rx.Denom())
-        ix.DivMod(ix, rx.Denom(), rm.Denom())
+        ix.QuoRem(ix, rx.Denom(), rm.Denom())
 
         if rm.Cmp(big.NewRat(2, 1)) &lt;= 0 </span><span class="cov8" title="1">{
                 ix.Add(ix, big.NewInt(1))
