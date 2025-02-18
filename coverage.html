@@ -55,9 +55,11 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/ncruces/decimal/number.go (100.0%)</option>
+				<option value="file0">github.com/ncruces/decimal/digits.go (100.0%)</option>
 				
-				<option value="file1">github.com/ncruces/decimal/valid.go (100.0%)</option>
+				<option value="file1">github.com/ncruces/decimal/number.go (100.0%)</option>
+				
+				<option value="file2">github.com/ncruces/decimal/valid.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -71,7 +73,65 @@
 		</div>
 		<div id="content">
 		
-		<pre class="file" id="file0" style="display: none">// Package decimal implements arbitrary-precision decimal arithmetic.
+		<pre class="file" id="file0" style="display: none">package decimal
+
+import "strconv"
+
+func integerDigits(x string) int <span class="cov8" title="1">{
+        exp := 0
+        dot := -1
+        lead := -1
+
+loop:
+        for i, b := range []byte(x) </span><span class="cov8" title="1">{
+                switch b </span>{
+                case '.':<span class="cov8" title="1">
+                        if dot &lt; 0 </span><span class="cov8" title="1">{
+                                dot = i
+                        }</span>
+                case '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
+                        if lead &lt; 0 </span><span class="cov8" title="1">{
+                                lead = i
+                        }</span>
+                case 'e', 'E':<span class="cov8" title="1">
+                        exp, _ = strconv.Atoi(x[i+1:])
+                        x = x[:i]
+                        break loop</span>
+                }
+        }
+
+        <span class="cov8" title="1">switch </span>{
+        case lead &lt; 0:<span class="cov8" title="1">
+                return 0</span>
+        case dot &lt; 0:<span class="cov8" title="1">
+                dot = len(x)</span>
+        case dot &lt; lead:<span class="cov8" title="1">
+                dot++</span>
+        }
+
+        <span class="cov8" title="1">return exp + dot - lead</span>
+}
+
+func significantDigits(x string) int <span class="cov8" title="1">{
+        zeros, digits := 0, 0
+        for _, b := range []byte(x) </span><span class="cov8" title="1">{
+                switch b </span>{
+                case '0':<span class="cov8" title="1">
+                        if digits &gt; 0 </span><span class="cov8" title="1">{
+                                zeros++
+                        }</span>
+                case '1', '2', '3', '4', '5', '6', '7', '8', '9':<span class="cov8" title="1">
+                        digits += zeros + 1
+                        zeros = 0</span>
+                case 'e', 'E':<span class="cov8" title="1">
+                        return digits</span>
+                }
+        }
+        <span class="cov8" title="1">return digits</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">// Package decimal implements arbitrary-precision decimal arithmetic.
 package decimal
 
 import (
@@ -79,7 +139,6 @@ import (
         "fmt"
         "math/big"
         "strconv"
-        "strings"
 )
 
 // A Number is an arbitrary precision decimal number, stored as JSON text.
@@ -174,58 +233,41 @@ type Fmt Number
 // The 'v' format is handled like 'g'.
 func (x Fmt) Format(f fmt.State, v rune) <span class="cov8" title="1">{
         s := string(x)
+        prec, ok := f.Precision()
 
-        if !IsValid(Number(x)) </span><span class="cov8" title="1">{
+        if !IsValid(Number(s)) </span><span class="cov8" title="1">{
                 fmt.Fprintf(f, "%%!%c(decimal=%s)", v, s)
                 return
         }</span>
 
-        <span class="cov8" title="1">var digits int
-        switch v </span>{
+        <span class="cov8" title="1">switch v </span>{
         default:<span class="cov8" title="1">
                 fmt.Fprintf(f, "%%!%c(decimal=%s)", v, s)
                 return</span>
 
         case 'e', 'E':<span class="cov8" title="1">
-                if p, ok := f.Precision(); ok </span><span class="cov8" title="1">{
-                        digits = p
-                }</span> else<span class="cov8" title="1"> {
-                        digits = 6
+                if !ok </span><span class="cov8" title="1">{
+                        prec = 6
                 }</span>
+                <span class="cov8" title="1">prec += 1</span>
 
         case 'f', 'F':<span class="cov8" title="1">
-                if p, ok := f.Precision(); ok </span><span class="cov8" title="1">{
-                        digits = p
-                }</span> else<span class="cov8" title="1"> {
-                        digits = 6
+                if !ok </span><span class="cov8" title="1">{
+                        prec = 6
                 }</span>
-                <span class="cov8" title="1">if i := strings.IndexAny(s, "eE"); i &gt;= 0 </span><span class="cov8" title="1">{
-                        e, _ := strconv.Atoi(s[i+1:])
-                        digits += e
-                        s = s[:i]
-                }</span>
-                <span class="cov8" title="1">if i := strings.IndexByte(s, '.'); i &gt;= 0 </span><span class="cov8" title="1">{
-                        digits += i
-                }</span> else<span class="cov8" title="1"> {
-                        digits += len(s)
-                }</span>
+                <span class="cov8" title="1">prec += integerDigits(s)</span>
 
         case 'v', 'g', 'G':<span class="cov8" title="1">
-                if p, ok := f.Precision(); ok </span><span class="cov8" title="1">{
-                        digits = p
-                }</span> else<span class="cov8" title="1"> {
-                        if i := strings.IndexAny(s, "eE"); i &gt;= 0 </span><span class="cov8" title="1">{
-                                s = s[:i]
-                        }</span>
-                        <span class="cov8" title="1">s = strings.Trim(s, "-.0")
-                        digits = len(s)</span>
-                }
+                if !ok </span><span class="cov8" title="1">{
+                        prec = significantDigits(s)
+                }</span>
         }
 
         <span class="cov8" title="1">var fx big.Float
-        digits = max(0, digits)
-        fx.SetPrec(107*uint(digits)/32 + 32)
-        fx.Parse(string(x), 10)
+        prec = max(0, prec)
+        // prec in digits, multiply by log₂(10) for bits
+        fx.SetPrec((107*uint(prec) + 31) / 32)
+        fx.Parse(s, 10)
         fx.Format(f, v)</span>
 }
 
@@ -238,7 +280,7 @@ func toNumber(x *big.Rat) Number <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file1" style="display: none">package decimal
+		<pre class="file" id="file2" style="display: none">package decimal
 
 // IsValid reports whether n is a valid JSON number literal.
 func IsValid(n Number) bool <span class="cov8" title="1">{
@@ -342,7 +384,7 @@ func IsValid(n Number) bool <span class="cov8" title="1">{
 
 func checkValid(n Number) <span class="cov8" title="1">{
         if !IsValid(n) </span>{
-                panic("invalid decimal: " + n)
+                panic("invalid decimal: " + string(n))
         }
 }
 </pre>
