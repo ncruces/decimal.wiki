@@ -169,23 +169,69 @@ func Cmp(x, y Number) int <span class="cov8" title="1">{
 }</span>
 
 // Fmt returns a formatter for x.
-// The result will be accurate to at least
-// 100 signifiant decimal digits more than
-// the exact decimal representation of x.
+// It accepts the formats for decimal floating-point numbers: 'e', 'E', 'f', 'F', 'g', 'G'.
+// The 'v' format is handled like 'g'.
 func Fmt(x Number) fmt.Formatter <span class="cov8" title="1">{
-        var fx big.Float
-        if IsValid(x) </span><span class="cov8" title="1">{
-                var e int
-                s := string(x)
-                if i := strings.IndexAny(s, "eE"); i &gt;= 0 </span><span class="cov8" title="1">{
-                        e, _ = strconv.Atoi(s[i+1:])
+        return formatter(x)
+}</span>
+
+type formatter Number
+
+func (x formatter) Format(f fmt.State, v rune) <span class="cov8" title="1">{
+        s := string(x)
+
+        if !IsValid(Number(x)) </span><span class="cov8" title="1">{
+                fmt.Fprintf(f, "%%!%c(decimal=%s)", v, s)
+                return
+        }</span>
+
+        <span class="cov8" title="1">var digits int
+        switch v </span>{
+        default:<span class="cov8" title="1">
+                fmt.Fprintf(f, "%%!%c(decimal=%s)", v, s)
+                return</span>
+
+        case 'e', 'E':<span class="cov8" title="1">
+                if p, ok := f.Precision(); ok </span><span class="cov8" title="1">{
+                        digits = p
+                }</span> else<span class="cov8" title="1"> {
+                        digits = 6
+                }</span>
+
+        case 'f', 'F':<span class="cov8" title="1">
+                if p, ok := f.Precision(); ok </span><span class="cov8" title="1">{
+                        digits = p
+                }</span> else<span class="cov8" title="1"> {
+                        digits = 6
+                }</span>
+                <span class="cov8" title="1">if i := strings.IndexAny(s, "eE"); i &gt;= 0 </span><span class="cov8" title="1">{
+                        e, _ := strconv.Atoi(s[i+1:])
+                        digits += e
                         s = s[:i]
                 }</span>
-                <span class="cov8" title="1">digits := max(e+1, len(strings.Trim(s, "-.0")))
-                fx.SetPrec(333 + 107*uint(digits/32))</span>
+                <span class="cov8" title="1">if i := strings.IndexByte(s, '.'); i &gt;= 0 </span><span class="cov8" title="1">{
+                        digits += i
+                }</span> else<span class="cov8" title="1"> {
+                        digits += len(s)
+                }</span>
+
+        case 'v', 'g', 'G':<span class="cov8" title="1">
+                if p, ok := f.Precision(); ok </span><span class="cov8" title="1">{
+                        digits = p
+                }</span> else<span class="cov8" title="1"> {
+                        if i := strings.IndexAny(s, "eE"); i &gt;= 0 </span><span class="cov8" title="1">{
+                                s = s[:i]
+                        }</span>
+                        <span class="cov8" title="1">s = strings.Trim(s, "-.0")
+                        digits = len(s)</span>
+                }
         }
-        <span class="cov8" title="1">f, _, _ := fx.Parse(string(x), 10)
-        return f</span>
+
+        <span class="cov8" title="1">var fx big.Float
+        digits = max(0, digits)
+        fx.SetPrec(107*uint(digits)/32 + 32)
+        fx.Parse(string(x), 10)
+        fx.Format(f, v)</span>
 }
 
 func toNumber(x *big.Rat) Number <span class="cov8" title="1">{
