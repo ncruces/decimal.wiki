@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/ncruces/decimal/number.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/decimal/round.go (100.0%)</option>
+				<option value="file2">github.com/ncruces/decimal/round.go (94.1%)</option>
 				
 				<option value="file3">github.com/ncruces/decimal/valid.go (100.0%)</option>
 				
@@ -187,31 +187,25 @@ func Neg(x Number) Number <span class="cov8" title="1">{
 
 // Add returns the sum x + y.
 func Add(x, y Number) Number <span class="cov8" title="1">{
-        checkValid(x)
-        checkValid(y)
         var rx, ry big.Rat
-        rx.SetString(string(x))
-        ry.SetString(string(y))
+        rx.SetString(checkValid(x))
+        ry.SetString(checkValid(y))
         return toNumber(rx.Add(&amp;rx, &amp;ry))
 }</span>
 
 // Sub returns the difference x - y.
 func Sub(x, y Number) Number <span class="cov8" title="1">{
-        checkValid(x)
-        checkValid(y)
         var rx, ry big.Rat
-        rx.SetString(string(x))
-        ry.SetString(string(y))
+        rx.SetString(checkValid(x))
+        ry.SetString(checkValid(y))
         return toNumber(rx.Sub(&amp;rx, &amp;ry))
 }</span>
 
 // Mul returns the product x * y.
 func Mul(x, y Number) Number <span class="cov8" title="1">{
-        checkValid(x)
-        checkValid(y)
         var rx, ry big.Rat
-        rx.SetString(string(x))
-        ry.SetString(string(y))
+        rx.SetString(checkValid(x))
+        ry.SetString(checkValid(y))
         return toNumber(rx.Mul(&amp;rx, &amp;ry))
 }</span>
 
@@ -219,8 +213,7 @@ func Mul(x, y Number) Number <span class="cov8" title="1">{
 func Sum(n ...Number) Number <span class="cov8" title="1">{
         var rs, rn big.Rat
         for _, n := range n </span><span class="cov8" title="1">{
-                checkValid(n)
-                rn.SetString(string(n))
+                rn.SetString(checkValid(n))
                 rs.Add(&amp;rs, &amp;rn)
         }</span>
         <span class="cov8" title="1">return toNumber(&amp;rs)</span>
@@ -228,11 +221,9 @@ func Sum(n ...Number) Number <span class="cov8" title="1">{
 
 // Cmp compares x and y, like [cmp.Compare].
 func Cmp(x, y Number) int <span class="cov8" title="1">{
-        checkValid(x)
-        checkValid(y)
         var rx, ry big.Rat
-        rx.SetString(string(x))
-        ry.SetString(string(y))
+        rx.SetString(checkValid(x))
+        ry.SetString(checkValid(y))
         return rx.Cmp(&amp;ry)
 }</span>
 
@@ -295,76 +286,101 @@ func toNumber(x *big.Rat) Number <span class="cov8" title="1">{
 
 import "math/big"
 
-func Trunc(x Number) Number <span class="cov8" title="1">{
-        checkValid(x)
-        var rx big.Rat
-        rx.SetString(string(x))
-        if rx.IsInt() </span><span class="cov8" title="1">{
-                return x
-        }</span>
-
-        <span class="cov8" title="1">ix := rx.Num()
-        ix.Quo(ix, rx.Denom())
-        return Number(ix.String())</span>
+func Trunc(x, unit Number) Number <span class="cov8" title="1">{
+        return scale(x, unit, func(rx *big.Rat) bool </span><span class="cov8" title="1">{
+                if rx.IsInt() </span><span class="cov8" title="1">{
+                        return true
+                }</span>
+                <span class="cov8" title="1">nx := rx.Num()
+                dx := rx.Denom()
+                nx.Quo(nx, dx)
+                dx.SetUint64(1)
+                return false</span>
+        })
 }
 
-func Floor(x Number) Number <span class="cov8" title="1">{
-        checkValid(x)
-        var rx big.Rat
-        rx.SetString(string(x))
-        if rx.IsInt() </span><span class="cov8" title="1">{
-                return x
-        }</span>
-
-        <span class="cov8" title="1">ix := rx.Num()
-        ix.Div(ix, rx.Denom())
-        return Number(ix.String())</span>
+func Floor(x, unit Number) Number <span class="cov8" title="1">{
+        return scale(x, unit, func(rx *big.Rat) bool </span><span class="cov8" title="1">{
+                if rx.IsInt() </span><span class="cov8" title="1">{
+                        return true
+                }</span>
+                <span class="cov8" title="1">nx := rx.Num()
+                dx := rx.Denom()
+                nx.Div(nx, dx)
+                dx.SetUint64(1)
+                return false</span>
+        })
 }
 
-func Ceil(x Number) Number <span class="cov8" title="1">{
-        checkValid(x)
-        var rx big.Rat
-        rx.SetString(string(x))
-        if rx.IsInt() </span><span class="cov8" title="1">{
-                return x
-        }</span>
-
-        <span class="cov8" title="1">ix := rx.Num()
-        ix.Div(ix.Neg(ix), rx.Denom())
-        return Number(ix.Neg(ix).String())</span>
+func Ceil(x, unit Number) Number <span class="cov8" title="1">{
+        return scale(x, unit, func(rx *big.Rat) bool </span><span class="cov8" title="1">{
+                if rx.IsInt() </span><span class="cov8" title="1">{
+                        return true
+                }</span>
+                <span class="cov8" title="1">nx := rx.Num()
+                dx := rx.Denom()
+                nx.Div(nx.Neg(nx), dx)
+                dx.SetUint64(1)
+                nx.Neg(nx)
+                return false</span>
+        })
 }
 
-func Round(x Number) Number <span class="cov8" title="1">{
-        return round(x, false)
+func Round(x, unit Number) Number <span class="cov8" title="1">{
+        return scale(x, unit, tiesAway.round)
 }</span>
 
-func RoundToEven(x Number) Number <span class="cov8" title="1">{
-        return round(x, true)
+func RoundToEven(x, unit Number) Number <span class="cov8" title="1">{
+        return scale(x, unit, tiesToEven.round)
 }</span>
 
-func round(x Number, toEven bool) Number <span class="cov8" title="1">{
-        checkValid(x)
-        var rx big.Rat
-        rx.SetString(string(x))
+type rounder int
+
+const (
+        tiesAway rounder = iota
+        tiesToEven
+)
+
+func (r rounder) round(rx *big.Rat) bool <span class="cov8" title="1">{
         if rx.IsInt() </span><span class="cov8" title="1">{
-                return x
+                return true
         }</span>
 
-        <span class="cov8" title="1">ix := rx.Num()
+        <span class="cov8" title="1">nx := rx.Num()
         dx := rx.Denom()
-        neg := ix.Sign() &lt; 0
-        ix.Abs(ix)
+        neg := nx.Sign() &lt; 0
+        nx.Abs(nx)
 
         var mx big.Int
-        ix.QuoRem(ix, dx, &amp;mx)
+        nx.QuoRem(nx, dx, &amp;mx)
         if cmp := mx.Lsh(&amp;mx, 1).CmpAbs(dx); cmp &gt; 0 ||
-                cmp == 0 &amp;&amp; (!toEven || ix.Bit(0) != 0) </span><span class="cov8" title="1">{
-                ix.Add(ix, mx.SetUint64(1))
+                cmp == 0 &amp;&amp; (r == tiesAway || nx.Bit(0) != 0) </span><span class="cov8" title="1">{
+                nx.Add(nx, mx.SetUint64(1))
         }</span>
         <span class="cov8" title="1">if neg </span><span class="cov8" title="1">{
-                ix.Neg(ix)
+                nx.Neg(nx)
         }</span>
-        <span class="cov8" title="1">return Number(ix.String())</span>
+        <span class="cov8" title="1">dx.SetUint64(1)
+        return false</span>
+}
+
+func scale(x, unit Number, rounder func(*big.Rat) bool) Number <span class="cov8" title="1">{
+        var rx, ru big.Rat
+        rx.SetString(checkValid(x))
+
+        if unit != "1" </span><span class="cov0" title="0">{
+                ru.SetString(checkValid(unit))
+                rx.Mul(&amp;rx, &amp;ru)
+        }</span>
+
+        <span class="cov8" title="1">if rounder(&amp;rx) </span><span class="cov8" title="1">{
+                return x
+        }</span>
+
+        <span class="cov8" title="1">if unit != "1" </span><span class="cov0" title="0">{
+                return toNumber(rx.Quo(&amp;rx, &amp;ru))
+        }</span>
+        <span class="cov8" title="1">return Number(rx.Num().String())</span>
 }
 </pre>
 		
@@ -470,10 +486,11 @@ func IsValid(n Number) bool <span class="cov8" title="1">{
         }
 }
 
-func checkValid(n Number) <span class="cov8" title="1">{
-        if !IsValid(n) </span>{
-                panic("invalid decimal: " + string(n))
-        }
+func checkValid(n Number) string <span class="cov8" title="1">{
+        if IsValid(n) </span><span class="cov8" title="1">{
+                return string(n)
+        }</span>
+        panic("invalid decimal: " + string(n))
 }
 </pre>
 		
