@@ -108,10 +108,8 @@ func Float64(f float64) Number <span class="cov8" title="1">{
 
 // Neg returns x with its sign negated.
 func Neg(x Number) Number <span class="cov8" title="1">{
-        if !IsValid(x) </span>{
-                panic("invalid decimal: " + x)
-        }
-        <span class="cov8" title="1">if len(x) &gt; 1 &amp;&amp; x[0] == '-' </span><span class="cov8" title="1">{
+        checkValid(x)
+        if len(x) &gt; 1 &amp;&amp; x[0] == '-' </span><span class="cov8" title="1">{
                 return x[1:]
         }</span>
         <span class="cov8" title="1">return "-" + x</span>
