@@ -59,7 +59,9 @@
 				
 				<option value="file1">github.com/ncruces/decimal/number.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/decimal/valid.go (100.0%)</option>
+				<option value="file2">github.com/ncruces/decimal/round.go (100.0%)</option>
+				
+				<option value="file3">github.com/ncruces/decimal/valid.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -290,6 +292,78 @@ func toNumber(x *big.Rat) Number <span class="cov8" title="1">{
 </pre>
 		
 		<pre class="file" id="file2" style="display: none">package decimal
+
+import "math/big"
+
+func Trunc(x Number) Number <span class="cov8" title="1">{
+        checkValid(x)
+        var rx big.Rat
+        rx.SetString(string(x))
+        if rx.IsInt() </span><span class="cov8" title="1">{
+                return x
+        }</span>
+
+        <span class="cov8" title="1">ix := rx.Num()
+        ix.Quo(ix, rx.Denom())
+        return Number(ix.String())</span>
+}
+
+func Floor(x Number) Number <span class="cov8" title="1">{
+        checkValid(x)
+        var rx big.Rat
+        rx.SetString(string(x))
+        if rx.IsInt() </span><span class="cov8" title="1">{
+                return x
+        }</span>
+
+        <span class="cov8" title="1">ix := rx.Num()
+        ix.Div(ix, rx.Denom())
+        return Number(ix.String())</span>
+}
+
+func Ceil(x Number) Number <span class="cov8" title="1">{
+        checkValid(x)
+        var rx big.Rat
+        rx.SetString(string(x))
+        if rx.IsInt() </span><span class="cov8" title="1">{
+                return x
+        }</span>
+
+        <span class="cov8" title="1">ix := rx.Num()
+        ix.Div(ix.Neg(ix), rx.Denom())
+        return Number(ix.Neg(ix).String())</span>
+}
+
+func Round(x Number) Number <span class="cov8" title="1">{
+        checkValid(x)
+        var rx, rm big.Rat
+        rx.SetString(string(x))
+        if rx.IsInt() </span><span class="cov8" title="1">{
+                return x
+        }</span>
+
+        <span class="cov8" title="1">ix := rx.Num()
+        neg := ix.Sign() &lt; 0
+        if neg </span><span class="cov8" title="1">{
+                ix.Neg(ix)
+        }</span>
+
+        <span class="cov8" title="1">rm.SetInt(rx.Denom())
+        ix.DivMod(ix, rx.Denom(), rm.Denom())
+
+        if rm.Cmp(big.NewRat(2, 1)) &lt;= 0 </span><span class="cov8" title="1">{
+                ix.Add(ix, big.NewInt(1))
+        }</span>
+        <span class="cov8" title="1">if neg </span><span class="cov8" title="1">{
+                ix.Neg(ix)
+        }</span>
+        <span class="cov8" title="1">return Number(ix.String())</span>
+}
+
+// func RoundToEven(x Number) Number
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package decimal
 
 // IsValid reports whether n is a valid JSON number literal.
 func IsValid(n Number) bool <span class="cov8" title="1">{
