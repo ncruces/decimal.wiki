@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/ncruces/decimal/number.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/decimal/round.go (94.1%)</option>
+				<option value="file2">github.com/ncruces/decimal/round.go (92.9%)</option>
 				
 				<option value="file3">github.com/ncruces/decimal/valid.go (100.0%)</option>
 				
@@ -287,43 +287,32 @@ func toNumber(x *big.Rat) Number <span class="cov8" title="1">{
 import "math/big"
 
 func Trunc(x, unit Number) Number <span class="cov8" title="1">{
-        return scale(x, unit, func(rx *big.Rat) bool </span><span class="cov8" title="1">{
-                if rx.IsInt() </span><span class="cov8" title="1">{
-                        return true
-                }</span>
-                <span class="cov8" title="1">nx := rx.Num()
+        return scale(x, unit, func(rx *big.Rat) </span><span class="cov8" title="1">{
+                nx := rx.Num()
                 dx := rx.Denom()
                 nx.Quo(nx, dx)
                 dx.SetUint64(1)
-                return false</span>
-        })
+        }</span>)
 }
 
 func Floor(x, unit Number) Number <span class="cov8" title="1">{
-        return scale(x, unit, func(rx *big.Rat) bool </span><span class="cov8" title="1">{
-                if rx.IsInt() </span><span class="cov8" title="1">{
-                        return true
-                }</span>
-                <span class="cov8" title="1">nx := rx.Num()
+        return scale(x, unit, func(rx *big.Rat) </span><span class="cov8" title="1">{
+                nx := rx.Num()
                 dx := rx.Denom()
                 nx.Div(nx, dx)
                 dx.SetUint64(1)
-                return false</span>
-        })
+        }</span>)
 }
 
 func Ceil(x, unit Number) Number <span class="cov8" title="1">{
-        return scale(x, unit, func(rx *big.Rat) bool </span><span class="cov8" title="1">{
-                if rx.IsInt() </span><span class="cov8" title="1">{
-                        return true
-                }</span>
-                <span class="cov8" title="1">nx := rx.Num()
+        return scale(x, unit, func(rx *big.Rat) </span><span class="cov8" title="1">{
+                nx := rx.Num()
                 dx := rx.Denom()
-                nx.Div(nx.Neg(nx), dx)
-                dx.SetUint64(1)
                 nx.Neg(nx)
-                return false</span>
-        })
+                nx.Div(nx, dx)
+                nx.Neg(nx)
+                dx.SetUint64(1)
+        }</span>)
 }
 
 func Round(x, unit Number) Number <span class="cov8" title="1">{
@@ -341,44 +330,40 @@ const (
         tiesToEven
 )
 
-func (r rounder) round(rx *big.Rat) bool <span class="cov8" title="1">{
-        if rx.IsInt() </span><span class="cov8" title="1">{
-                return true
-        }</span>
-
-        <span class="cov8" title="1">nx := rx.Num()
+func (r rounder) round(rx *big.Rat) <span class="cov8" title="1">{
+        nx := rx.Num()
         dx := rx.Denom()
         neg := nx.Sign() &lt; 0
-        nx.Abs(nx)
 
+        nx.Abs(nx)
         var mx big.Int
         nx.QuoRem(nx, dx, &amp;mx)
-        if cmp := mx.Lsh(&amp;mx, 1).CmpAbs(dx); cmp &gt; 0 ||
-                cmp == 0 &amp;&amp; (r == tiesAway || nx.Bit(0) != 0) </span><span class="cov8" title="1">{
-                nx.Add(nx, mx.SetUint64(1))
+        cmp := mx.Lsh(&amp;mx, 1).CmpAbs(dx)
+        dx.SetUint64(1)
+
+        if cmp &gt; 0 || cmp == 0 &amp;&amp; (r == tiesAway || nx.Bit(0) != 0) </span><span class="cov8" title="1">{
+                nx.Add(nx, dx)
         }</span>
         <span class="cov8" title="1">if neg </span><span class="cov8" title="1">{
                 nx.Neg(nx)
         }</span>
-        <span class="cov8" title="1">dx.SetUint64(1)
-        return false</span>
 }
 
-func scale(x, unit Number, rounder func(*big.Rat) bool) Number <span class="cov8" title="1">{
+func scale(x, unit Number, round func(*big.Rat)) Number <span class="cov8" title="1">{
         var rx, ru big.Rat
         rx.SetString(checkValid(x))
 
         if unit != "1" </span><span class="cov0" title="0">{
                 ru.SetString(checkValid(unit))
-                rx.Mul(&amp;rx, &amp;ru)
+                rx.Quo(&amp;rx, &amp;ru)
         }</span>
-
-        <span class="cov8" title="1">if rounder(&amp;rx) </span><span class="cov8" title="1">{
+        <span class="cov8" title="1">if rx.IsInt() </span><span class="cov8" title="1">{
                 return x
         }</span>
 
-        <span class="cov8" title="1">if unit != "1" </span><span class="cov0" title="0">{
-                return toNumber(rx.Quo(&amp;rx, &amp;ru))
+        <span class="cov8" title="1">round(&amp;rx)
+        if unit != "1" </span><span class="cov0" title="0">{
+                return toNumber(rx.Mul(&amp;rx, &amp;ru))
         }</span>
         <span class="cov8" title="1">return Number(rx.Num().String())</span>
 }
