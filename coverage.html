@@ -168,16 +168,13 @@ func Cmp(x, y Number) int <span class="cov8" title="1">{
         return rx.Cmp(&amp;ry)
 }</span>
 
-// Fmt returns a formatter for x.
+// Fmt is a formatter for x.
+type Fmt Number
+
+// Format implements fmt.Formatter.
 // It accepts the formats for decimal floating-point numbers: 'e', 'E', 'f', 'F', 'g', 'G'.
 // The 'v' format is handled like 'g'.
-func Fmt(x Number) fmt.Formatter <span class="cov8" title="1">{
-        return formatter(x)
-}</span>
-
-type formatter Number
-
-func (x formatter) Format(f fmt.State, v rune) <span class="cov8" title="1">{
+func (x Fmt) Format(f fmt.State, v rune) <span class="cov8" title="1">{
         s := string(x)
 
         if !IsValid(Number(x)) </span><span class="cov8" title="1">{
