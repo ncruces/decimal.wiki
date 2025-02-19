@@ -100,10 +100,10 @@ func Allocate(amount, unit Number, ratios ...uint) []Number <span class="cov8" t
 
 func allocate(amount, unit Number, n uint, ratios []uint) []Number <span class="cov8" title="1">{
         var ra, ru big.Rat
-        ra.SetString(checkValid(amount))
+        fromNumber(&amp;ra, amount)
 
         if unit != "1" </span><span class="cov8" title="1">{
-                ru.SetString(checkValid(unit))
+                fromNumber(&amp;ru, unit)
                 if ru.Sign() &lt;= 0 </span>{
                         panic("nonpositive unit")
                 }
@@ -254,7 +254,7 @@ func Float64(f float64) Number <span class="cov8" title="1">{
 
 // Abs returns |x| (the absolute value of x).
 func Abs(x Number) Number <span class="cov8" title="1">{
-        checkValid(x)
+        checkNumber(x)
         if x[0] == '-' </span><span class="cov8" title="1">{
                 return x[1:]
         }</span>
@@ -263,7 +263,7 @@ func Abs(x Number) Number <span class="cov8" title="1">{
 
 // Neg returns -x (x with its sign negated).
 func Neg(x Number) Number <span class="cov8" title="1">{
-        checkValid(x)
+        checkNumber(x)
         if x[0] == '-' </span><span class="cov8" title="1">{
                 return x[1:]
         }</span>
@@ -273,24 +273,24 @@ func Neg(x Number) Number <span class="cov8" title="1">{
 // Add returns the sum x + y.
 func Add(x, y Number) Number <span class="cov8" title="1">{
         var rx, ry big.Rat
-        rx.SetString(checkValid(x))
-        ry.SetString(checkValid(y))
+        fromNumber(&amp;rx, x)
+        fromNumber(&amp;ry, y)
         return toNumber(rx.Add(&amp;rx, &amp;ry))
 }</span>
 
 // Sub returns the difference x - y.
 func Sub(x, y Number) Number <span class="cov8" title="1">{
         var rx, ry big.Rat
-        rx.SetString(checkValid(x))
-        ry.SetString(checkValid(y))
+        fromNumber(&amp;rx, x)
+        fromNumber(&amp;ry, y)
         return toNumber(rx.Sub(&amp;rx, &amp;ry))
 }</span>
 
 // Mul returns the product x * y.
 func Mul(x, y Number) Number <span class="cov8" title="1">{
         var rx, ry big.Rat
-        rx.SetString(checkValid(x))
-        ry.SetString(checkValid(y))
+        fromNumber(&amp;rx, x)
+        fromNumber(&amp;ry, y)
         return toNumber(rx.Mul(&amp;rx, &amp;ry))
 }</span>
 
@@ -298,7 +298,7 @@ func Mul(x, y Number) Number <span class="cov8" title="1">{
 func Sum(n ...Number) Number <span class="cov8" title="1">{
         var rs, rn big.Rat
         for _, n := range n </span><span class="cov8" title="1">{
-                rn.SetString(checkValid(n))
+                fromNumber(&amp;rn, n)
                 rs.Add(&amp;rs, &amp;rn)
         }</span>
         <span class="cov8" title="1">return toNumber(&amp;rs)</span>
@@ -309,7 +309,7 @@ func Prod(n ...Number) Number <span class="cov8" title="1">{
         var rp, rn big.Rat
         rp.SetUint64(1)
         for _, n := range n </span><span class="cov8" title="1">{
-                rn.SetString(checkValid(n))
+                fromNumber(&amp;rn, n)
                 rp.Mul(&amp;rp, &amp;rn)
         }</span>
         <span class="cov8" title="1">return toNumber(&amp;rp)</span>
@@ -318,7 +318,7 @@ func Prod(n ...Number) Number <span class="cov8" title="1">{
 // Pow returns xⁿ (the nth power of x).
 func Pow(x Number, n uint) Number <span class="cov8" title="1">{
         var rx, ry big.Rat
-        rx.SetString(checkValid(x))
+        fromNumber(&amp;rx, x)
         ry.SetUint64(1)
 
         for </span><span class="cov8" title="1">{
@@ -335,15 +335,18 @@ func Pow(x Number, n uint) Number <span class="cov8" title="1">{
 // Cmp compares x and y, like [cmp.Compare].
 func Cmp(x, y Number) int <span class="cov8" title="1">{
         var rx, ry big.Rat
-        rx.SetString(checkValid(x))
-        ry.SetString(checkValid(y))
-        return rx.Cmp(&amp;ry)
-}</span>
+        fromNumber(&amp;rx, x)
+        fromNumber(&amp;ry, y)
+        if x == y </span><span class="cov8" title="1">{
+                return 0
+        }</span>
+        <span class="cov8" title="1">return rx.Cmp(&amp;ry)</span>
+}
 
 // IsInt reports whether x is an integer.
 func IsInt(x Number) bool <span class="cov8" title="1">{
         var rx big.Rat
-        rx.SetString(checkValid(x))
+        fromNumber(&amp;rx, x)
         return rx.IsInt()
 }</span>
 
@@ -399,6 +402,24 @@ func toNumber(x *big.Rat) Number <span class="cov8" title="1">{
                 return Number(x.FloatString(n))
         }</span>
         panic("inexact decimal")
+}
+
+func fromNumber(rx *big.Rat, x Number) <span class="cov8" title="1">{
+        if !IsValid(x) </span>{
+                panic("invalid decimal: " + string(x))
+        }
+        <span class="cov8" title="1">_, ok := rx.SetString(string(x))
+        if ok </span><span class="cov8" title="1">{
+                return
+        }</span>
+        panic("decimal overflow: " + string(x))
+}
+
+func checkNumber(x Number) string <span class="cov8" title="1">{
+        if IsValid(x) </span><span class="cov8" title="1">{
+                return string(x)
+        }</span>
+        panic("invalid decimal: " + string(x))
 }
 </pre>
 		
@@ -481,10 +502,10 @@ func (r rounder) round(rx *big.Rat) <span class="cov8" title="1">{
 
 func scale(x, unit Number, round func(*big.Rat)) Number <span class="cov8" title="1">{
         var rx, ru big.Rat
-        rx.SetString(checkValid(x))
+        fromNumber(&amp;rx, x)
 
         if unit != "1" </span><span class="cov8" title="1">{
-                ru.SetString(checkValid(unit))
+                fromNumber(&amp;ru, unit)
                 if ru.Sign() &lt;= 0 </span>{
                         panic("nonpositive unit")
                 }
@@ -603,13 +624,6 @@ func IsValid(x Number) bool <span class="cov8" title="1">{
         default:<span class="cov8" title="1">
                 return false</span>
         }
-}
-
-func checkValid(x Number) string <span class="cov8" title="1">{
-        if IsValid(x) </span><span class="cov8" title="1">{
-                return string(x)
-        }</span>
-        panic("invalid decimal: " + string(x))
 }
 </pre>
 		
