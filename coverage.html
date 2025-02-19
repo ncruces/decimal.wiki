@@ -55,13 +55,15 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/ncruces/decimal/digits.go (100.0%)</option>
+				<option value="file0">github.com/ncruces/decimal/allocate.go (100.0%)</option>
 				
-				<option value="file1">github.com/ncruces/decimal/number.go (100.0%)</option>
+				<option value="file1">github.com/ncruces/decimal/digits.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/decimal/round.go (100.0%)</option>
+				<option value="file2">github.com/ncruces/decimal/number.go (100.0%)</option>
 				
-				<option value="file3">github.com/ncruces/decimal/valid.go (100.0%)</option>
+				<option value="file3">github.com/ncruces/decimal/round.go (100.0%)</option>
+				
+				<option value="file4">github.com/ncruces/decimal/valid.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -76,6 +78,85 @@
 		<div id="content">
 		
 		<pre class="file" id="file0" style="display: none">package decimal
+
+import (
+        "math/big"
+)
+
+// Split splits an integer amount of units over n parties.
+func Split(amount, unit Number, n uint) []Number <span class="cov8" title="1">{
+        return allocate(amount, unit, n, nil)
+}</span>
+
+// Allocate allocates an integer amount of units
+// according to a list of ratios.
+func Allocate(amount, unit Number, ratios ...uint) []Number <span class="cov8" title="1">{
+        return allocate(amount, unit, 0, ratios)
+}</span>
+
+func allocate(amount, unit Number, n uint, ratios []uint) []Number <span class="cov8" title="1">{
+        var ra, ru big.Rat
+        ra.SetString(checkValid(amount))
+
+        if unit != "1" </span><span class="cov8" title="1">{
+                ru.SetString(checkValid(unit))
+                if ru.Sign() &lt;= 0 </span>{
+                        panic("nonpositive unit")
+                }
+                <span class="cov8" title="1">ra.Quo(&amp;ra, &amp;ru)</span>
+        }
+        <span class="cov8" title="1">if !ra.IsInt() </span>{
+                panic("noninteger amount")
+        }
+
+        <span class="cov8" title="1">var res []big.Int
+        var sum, mod big.Int
+
+        if ratios == nil </span><span class="cov8" title="1">{
+                sum.SetUint64(uint64(n))
+                mod.Set(ra.Num())
+
+                res = make([]big.Int, n)
+                for i := range n </span><span class="cov8" title="1">{
+                        res[i].Div(ra.Num(), &amp;sum)
+                        mod.Sub(&amp;mod, &amp;res[i])
+                }</span>
+        } else<span class="cov8" title="1"> {
+                for _, r := range ratios </span><span class="cov8" title="1">{
+                        sum.Add(&amp;sum, mod.SetUint64(uint64(r)))
+                }</span>
+                <span class="cov8" title="1">mod.Set(ra.Num())
+
+                res = make([]big.Int, len(ratios))
+                for i, r := range ratios </span><span class="cov8" title="1">{
+                        res[i].SetUint64(uint64(r))
+                        res[i].Mul(&amp;res[i], ra.Num())
+                        res[i].Div(&amp;res[i], &amp;sum)
+                        mod.Sub(&amp;mod, &amp;res[i])
+                }</span>
+        }
+
+        <span class="cov8" title="1">sum.SetUint64(1)
+        for i := range mod.Uint64() </span><span class="cov8" title="1">{
+                res[i].Add(&amp;res[i], &amp;sum)
+        }</span>
+
+        <span class="cov8" title="1">num := make([]Number, len(res))
+        if unit == "1" </span><span class="cov8" title="1">{
+                for i := range num </span><span class="cov8" title="1">{
+                        num[i] = Number(res[i].String())
+                }</span>
+        } else<span class="cov8" title="1"> {
+                for i := range num </span><span class="cov8" title="1">{
+                        ra.SetInt(&amp;res[i])
+                        num[i] = toNumber(ra.Mul(&amp;ra, &amp;ru))
+                }</span>
+        }
+        <span class="cov8" title="1">return num</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package decimal
 
 import "strconv"
 
@@ -133,7 +214,7 @@ func significantDigits(x string) int <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file1" style="display: none">// Package decimal implements arbitrary-precision decimal arithmetic.
+		<pre class="file" id="file2" style="display: none">// Package decimal implements arbitrary-precision decimal arithmetic.
 package decimal
 
 import (
@@ -227,6 +308,13 @@ func Cmp(x, y Number) int <span class="cov8" title="1">{
         return rx.Cmp(&amp;ry)
 }</span>
 
+// IsInt reports whether x is an integer.
+func IsInt(x Number) bool <span class="cov8" title="1">{
+        var rx big.Rat
+        rx.SetString(checkValid(x))
+        return rx.IsInt()
+}</span>
+
 // Fmt is a formatter for a decimal number.
 type Fmt Number
 
@@ -282,7 +370,7 @@ func toNumber(x *big.Rat) Number <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file2" style="display: none">package decimal
+		<pre class="file" id="file3" style="display: none">package decimal
 
 import "math/big"
 
@@ -366,7 +454,7 @@ func scale(x, unit Number, round func(*big.Rat)) Number <span class="cov8" title
         if unit != "1" </span><span class="cov8" title="1">{
                 ru.SetString(checkValid(unit))
                 if ru.Sign() &lt;= 0 </span>{
-                        panic("nonpositive unit" + unit)
+                        panic("nonpositive unit")
                 }
                 <span class="cov8" title="1">rx.Quo(&amp;rx, &amp;ru)</span>
         }
@@ -375,14 +463,15 @@ func scale(x, unit Number, round func(*big.Rat)) Number <span class="cov8" title
         }</span>
 
         <span class="cov8" title="1">round(&amp;rx)
-        if unit != "1" </span><span class="cov8" title="1">{
+        if unit == "1" </span><span class="cov8" title="1">{
+                return Number(rx.Num().String())
+        }</span> else<span class="cov8" title="1"> {
                 return toNumber(rx.Mul(&amp;rx, &amp;ru))
         }</span>
-        <span class="cov8" title="1">return Number(rx.Num().String())</span>
 }
 </pre>
 		
-		<pre class="file" id="file3" style="display: none">package decimal
+		<pre class="file" id="file4" style="display: none">package decimal
 
 // IsValid reports whether n is a valid JSON number literal.
 func IsValid(n Number) bool <span class="cov8" title="1">{
