@@ -84,12 +84,16 @@ import (
 )
 
 // Split splits an integer amount of units over n parties.
+// Leftover units are distributed round-robin,
+// from left to right.
 func Split(amount, unit Number, n uint) []Number <span class="cov8" title="1">{
         return allocate(amount, unit, n, nil)
 }</span>
 
 // Allocate allocates an integer amount of units
 // according to a list of ratios.
+// Leftover units are distributed round-robin,
+// from left to right.
 func Allocate(amount, unit Number, ratios ...uint) []Number <span class="cov8" title="1">{
         return allocate(amount, unit, 0, ratios)
 }</span>
@@ -311,6 +315,23 @@ func Prod(n ...Number) Number <span class="cov8" title="1">{
         <span class="cov8" title="1">return toNumber(&amp;rp)</span>
 }
 
+// Pow returns xⁿ (the nth power of x).
+func Pow(x Number, n uint) Number <span class="cov8" title="1">{
+        var rx, ry big.Rat
+        rx.SetString(checkValid(x))
+        ry.SetUint64(1)
+
+        for </span><span class="cov8" title="1">{
+                if n&amp;1 != 0 </span><span class="cov8" title="1">{
+                        ry.Mul(&amp;rx, &amp;ry)
+                }</span>
+                <span class="cov8" title="1">if n &gt;&gt;= 1; n == 0 </span><span class="cov8" title="1">{
+                        return toNumber(&amp;ry)
+                }</span>
+                <span class="cov8" title="1">rx.Mul(&amp;rx, &amp;rx)</span>
+        }
+}
+
 // Cmp compares x and y, like [cmp.Compare].
 func Cmp(x, y Number) int <span class="cov8" title="1">{
         var rx, ry big.Rat
@@ -484,10 +505,10 @@ func scale(x, unit Number, round func(*big.Rat)) Number <span class="cov8" title
 		
 		<pre class="file" id="file4" style="display: none">package decimal
 
-// IsValid reports whether n is a valid JSON number literal.
-func IsValid(n Number) bool <span class="cov8" title="1">{
+// IsValid reports whether x is a valid JSON number literal.
+func IsValid(x Number) bool <span class="cov8" title="1">{
         var state byte
-        for _, d := range []byte(n) </span><span class="cov8" title="1">{
+        for _, d := range []byte(x) </span><span class="cov8" title="1">{
                 switch state </span>{
                 case 0:<span class="cov8" title="1">
                         switch d </span>{
@@ -584,11 +605,11 @@ func IsValid(n Number) bool <span class="cov8" title="1">{
         }
 }
 
-func checkValid(n Number) string <span class="cov8" title="1">{
-        if IsValid(n) </span><span class="cov8" title="1">{
-                return string(n)
+func checkValid(x Number) string <span class="cov8" title="1">{
+        if IsValid(x) </span><span class="cov8" title="1">{
+                return string(x)
         }</span>
-        panic("invalid decimal: " + string(n))
+        panic("invalid decimal: " + string(x))
 }
 </pre>
 		
