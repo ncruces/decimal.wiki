@@ -113,27 +113,24 @@ func allocate(amount, unit Number, n uint, ratios []uint) []Number <span class="
                 panic("noninteger amount")
         }
 
-        <span class="cov8" title="1">var res []big.Int
-        var sum, mod big.Int
+        <span class="cov8" title="1">var sum, mod big.Int
+        var res []big.Int
+        mod.Set(ra.Num())
 
         if ratios == nil </span><span class="cov8" title="1">{
-                sum.SetUint64(uint64(n))
-                mod.Set(ra.Num())
-
                 res = make([]big.Int, n)
+                sum.SetUint64(uint64(n))
                 for i := range n </span><span class="cov8" title="1">{
                         res[i].Div(ra.Num(), &amp;sum)
                         mod.Sub(&amp;mod, &amp;res[i])
                 }</span>
         } else<span class="cov8" title="1"> {
-                for _, r := range ratios </span><span class="cov8" title="1">{
-                        sum.Add(&amp;sum, mod.SetUint64(uint64(r)))
-                }</span>
-                <span class="cov8" title="1">mod.Set(ra.Num())
-
                 res = make([]big.Int, len(ratios))
                 for i, r := range ratios </span><span class="cov8" title="1">{
                         res[i].SetUint64(uint64(r))
+                        sum.Add(&amp;sum, &amp;res[i])
+                }</span>
+                <span class="cov8" title="1">for i := range ratios </span><span class="cov8" title="1">{
                         res[i].Mul(&amp;res[i], ra.Num())
                         res[i].Div(&amp;res[i], &amp;sum)
                         mod.Sub(&amp;mod, &amp;res[i])
