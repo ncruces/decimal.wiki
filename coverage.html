@@ -300,6 +300,17 @@ func Sum(n ...Number) Number <span class="cov8" title="1">{
         <span class="cov8" title="1">return toNumber(&amp;rs)</span>
 }
 
+// Prod returns the product of all n.
+func Prod(n ...Number) Number <span class="cov8" title="1">{
+        var rp, rn big.Rat
+        rp.SetUint64(1)
+        for _, n := range n </span><span class="cov8" title="1">{
+                rn.SetString(checkValid(n))
+                rp.Mul(&amp;rp, &amp;rn)
+        }</span>
+        <span class="cov8" title="1">return toNumber(&amp;rp)</span>
+}
+
 // Cmp compares x and y, like [cmp.Compare].
 func Cmp(x, y Number) int <span class="cov8" title="1">{
         var rx, ry big.Rat
